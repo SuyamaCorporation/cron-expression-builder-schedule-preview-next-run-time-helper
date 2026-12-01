@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cron式ビルダー スケジュールプレビュー・次回実行時刻 ヘルパー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen p-4">
+  <div class="max-w-4xl mx-auto">
+    <h1 class="text-2xl font-bold text-gray-800 mb-2">Cron式ビルダー</h1>
+    <p class="text-gray-600 mb-6">スケジュールプレビュー・次回実行時刻 ヘルパー</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Builder Panel -->
+      <div class="bg-white rounded-xl shadow p-5">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">GUIビルダー</h2>
+
+        <!-- Minute -->
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-600 mb-1" for="minute-type">分 (Minute)</label>
+          <select id="minute-type" class="w-full border rounded px-3 py-2 text-sm mb-1" aria-label="分のタイプ" onchange="updateFromGUI()">
+            <option value="every">毎分 (*)</option>
+            <option value="specific">指定</option>
+            <option value="range">範囲</option>
+            <option value="step">ステップ</option>
+          </select>
+          <div id="minute-input" class="hidden">
+            <input id="minute-val" type="number" min="0" max="59" class="w-full border rounded px-3 py-2 text-sm" placeholder="0-59" aria-label="分の値" oninput="updateFromGUI()">
+          </div>
+          <div id="minute-range" class="hidden flex gap-2">
+            <input id="minute-from" type="number" min="0" max="59" class="w-1/2 border rounded px-3 py-2 text-sm" placeholder="開始" aria-label="分の開始" oninput="updateFromGUI()">
+            <input id="minute-to" type="number" min="0" max="59" class="w-1/2 border rounded px-3 py-2 text-sm" placeholder="終了" aria-label="分の終了" oninput="updateFromGUI()">
+          </div>
+          <div id="minute-step" class="hidden flex gap-2">
+            <input id="minute-step-start" type="number" min="0" max="59" class="w-1/2 border rounded px-3 py-2 text-sm" placeholder="開始" aria-label="分の開始（ステップ）" oninput="updateFromGUI()">
+            <input id="minute-step-val" type="number" min="1" max="59" class="w-1/2 border rounded px-3 py-2 text-sm" placeholder="ステップ" aria-label="分のステップ値" oninput="updateFromGUI()">
+          </div>
+        </div>
+
+        <!-- Hour -->
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-600 mb-1" for="hour-type">時 (Hour)</label>
+          <select id="hour-type" class="w-full border rounded px-3 py-2 text-sm mb-1" aria-label="時のタイプ" onchange="updateFromGUI()">
+            <option value="every">毎時 (*)</option>
+            <option value="specific">指定</option>
+            <option value="range">範囲</option>
+            <option value="step">ステップ</option>
+          </select>
+          <div id="hour-input" class="hidden">
+            <input id="hour-val" type="number" min="0" max="23" class="w-full border rounded px-3 py-2 text-sm" placeholder="0-23" aria-label="時の値" oninput="updateFromGUI()">
+          </div>
+          <div id="hour-range" class="hidden flex gap-2">
+            <input id="hour-from" type="number" min="0" max="23" class="w-1/2 border rounded px-3 py-2 text-sm" placeholder="開始" aria-label="時の開始" oninput="updateFromGUI()">
+            <input id="hour-to" type="number" min="0" max="23" class="w-1/2 border rounded px-3 py-2 text-sm" placeholder="終了" aria-label="時の終了" oninput="updateFromGUI()">
+          </div>
+          <div id="hour-step" class="hidden flex gap-2">
+            <input id="hour-step-start" type="number" min="0" max="23" class="w-1/2 border rounded px-3 py-2 text-sm" placeholder="開始" aria-label="時の開始（ステップ）" oninput="updateFromGUI()">
+            <input id="hour-step-val" type="number" min="1" max="23" class="w-1/2 border rounded px-3 py-2 text-sm" placeholder="ステップ" aria-label="時のステップ値" oninput="updateFromGUI()">
+          </div>
+        </div>
+
+        <!-- Day of Month -->
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-600 mb-1" for="dom-type">日 (Day of Month)</label>
+          <select id="dom-type" class="w-full border rounded px-3 py-2 text-sm mb-1" aria-label="日のタイプ" onchange="updateFromGUI()">
+            <option value="every">毎日 (*)</option>
+            <option value="specific">指定</option>
+            <option value="range">範囲</option>
+          </select>
+          <div id="dom-input" class="hidden">
+            <input id="dom-val" type="number" min="1" max="31" class="w-full border rounded px-3 py-2 text-sm" placeholder="1-31" aria-label="日の値" oninput="updateFromGUI()">
+          </div>
+          <div id="dom-range" class="hidden flex gap-2">
+            <input id="dom-from" type="number" min="1" max="31" class="w-1/2 border rounded px-3 py-2 text-sm" placeholder="開始" aria-label="日の開始" oninput="updateFromGUI()">
+            <input id="dom-to" type="number" min="1" max="31" class="w-1/2 border rounded px-3 py-2 text-sm" placeholder="終了" aria-label="日の終了" oninput="updateFromGUI()">
+          </div>
+        </div>
+
+        <!-- Month -->
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-600 mb-1" for="month-type">月 (Month)</label>
+          <select id="month-type" class="w-full border rounded px-3 py-2 text-sm mb-1" aria-label="月のタイプ" onchange="updateFromGUI()">
+            <option value="every">毎月 (*)</option>
+            <option value="specific">指定</option>
+            <option value="range">範囲</option>
+          </select>
+          <div id="month-input" class="hidden">
+            <select id="month-val" class="w-full border rounded px-3 py-2 text-sm" aria-label="月の値" onchange="updateFromGUI()">
+              <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+              <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+              <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+              <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Day of Week -->
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-600 mb-1">曜日 (Day of Week)</label>
+          <div class="flex flex-wrap gap-2" role="group" aria-label="曜日選択">
+            <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="dow-0" value="0" onchange="updateFromGUI()" aria-label="日曜日"> 日</label>
+            <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="dow-1" value="1" onchange="updateFromGUI()" aria-label="月曜日"> 月</label>
+            <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="dow-2" value="2" onchange="updateFromGUI()" aria-label="火曜日"> 火</label>
+            <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="dow-3" value="3" onchange="updateFromGUI()" aria-label="水曜日"> 水</label>
+            <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="dow-4" value="4" onchange="updateFromGUI()" aria-label="木曜日"> 木</label>
+            <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="dow-5" value="5" onchange="updateFromGUI()" aria-label="金曜日"> 金</label>
+            <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="dow-6" value="6" onchange="updateFromGUI()" aria-label="土曜日"> 土</label>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">チェックなし = * (毎日)</p>
+        </div>
+
+        <!-- Generated Expression -->
+        <div class="bg-gray-100 rounded p-3 mt-4">
+          <label class="block text-xs font-medium text-gray-500 mb-1" for="cron-expr">生成されたCron式</label>
+          <div class="flex items-center gap-2">
+            <input id="cron-expr" type="text" class="flex-1 bg-white border rounded px-3 py-2 font-mono text-sm" value="* * * * *" aria-label="Cron式" oninput="updateFromExpr()">
+            <button onclick="copyCron()" class="bg-blue-600 text-white px-3 py-2 rounded text-sm hover:bg-blue-700" aria-label="Cron式をコピー">コピー</button>
+          </div>
+        </div>
+
+        <!-- Quick presets -->
+        <div class="mt-4">
+          <p class="text-xs font-medium text-gray-500 mb-2">クイックプリセット</p>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setPreset('0 * * * *')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded" aria-label="毎時プリセット">毎時</button>
+            <button onclick="setPreset('0 0 * * *')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded" aria-label="毎日深夜0時プリセット">毎日0時</button>
+            <button onclick="setPreset('0 9 * * 1-5')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded" aria-label="平日9時プリセット">平日9時</button>
+            <button onclick="setPreset('0 0 1 * *')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded" aria-label="毎月1日プリセット">毎月1日</button>
+            <button onclick="setPreset('*/5 * * * *')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded" aria-label="5分毎プリセット">5分毎</button>
+            <button onclick="setPreset('0 0 * * 0')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded" aria-label="毎週日曜プリセット">毎週日曜</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview Panel -->
+      <div class="bg-white rounded-xl shadow p-5">
+        <h2 class="text-lg font-semibold text-gray-700 mb-4">次回実行時刻プレビュー</h2>
+        <div id="description" class="text-sm text-blue-700 bg-blue-50 rounded p-3 mb-4" aria-live="polite"></div>
+        <div id="next-runs" class="space-y-2" role="list" aria-label="次回実行時刻一覧"></div>
+        <div id="error-msg" class="text-red-600 text-sm mt-2 hidden" role="alert"></div>
+
+        <div class="mt-6 border-t pt-4">
+          <h3 class="text-sm font-medium text-gray-600 mb-2">Cron式 リファレンス</h3>
+          <table class="text-xs w-full" role="table" aria-label="Cron式フィールド説明">
+            <thead>
+              <tr class="bg-gray-50">
+                <th class="text-left p-1 font-medium" scope="col">フィールド</th>
+                <th class="text-left p-1 font-medium" scope="col">範囲</th>
+                <th class="text-left p-1 font-medium" scope="col">例</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="p-1">分</td><td class="p-1">0-59</td><td class="p-1 font-mono">*/5, 0, 30</td></tr>
+              <tr class="bg-gray-50"><td class="p-1">時</td><td class="p-1">0-23</td><td class="p-1 font-mono">0, 9-17, */6</td></tr>
+              <tr><td class="p-1">日</td><td class="p-1">1-31</td><td class="p-1 font-mono">1, 15, L</td></tr>
+              <tr class="bg-gray-50"><td class="p-1">月</td><td class="p-1">1-12</td><td class="p-1 font-mono">1, 6-12</td></tr>
+              <tr><td class="p-1">曜日</td><td class="p-1">0-6</td><td class="p-1 font-mono">0=日, 1-5</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getFieldValue(prefix) {
+      const type = document.getElementById(prefix + '-type').value;
+      if (type === 'every') return '*';
+      if (type === 'specific') {
+        const el = document.getElementById(prefix + '-val');
+        return el ? el.value || '*' : '*';
+      }
+      if (type === 'range') {
+        const from = document.getElementById(prefix + '-from').value;
+        const to = document.getElementById(prefix + '-to').value;
+        return (from && to) ? from + '-' + to : '*';
+      }
+      if (type === 'step') {
+        const start = document.getElementById(prefix + '-step-start').value;
+        const step = document.getElementById(prefix + '-step-val').value;
+        const s = start || '0';
+        return step ? s + '/' + step : '*';
+      }
+      return '*';
+    }
+
+    function showHide(prefix, type) {
+      const ids = [prefix + '-input', prefix + '-range', prefix + '-step'];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+      if (type === 'specific' && document.getElementById(prefix + '-input')) {
+        document.getElementById(prefix + '-input').classList.remove('hidden');
+      } else if (type === 'range' && document.getElementById(prefix + '-range')) {
+        document.getElementById(prefix + '-range').classList.remove('hidden');
+      } else if (type === 'step' && document.getElementById(prefix + '-step')) {
+        document.getElementById(prefix + '-step').classList.remove('hidden');
+      }
+    }
+
+    ['minute', 'hour', 'dom', 'month'].forEach(prefix => {
+      const sel = document.getElementById(prefix + '-type');
+      if (sel) sel.addEventListener('change', () => showHide(prefix, sel.value));
+    });
+
+    function getDOW() {
+      const checked = [];
+      for (let i = 0; i <= 6; i++) {
+        if (document.getElementById('dow-' + i).checked) checked.push(i);
+      }
+      return checked.length === 0 ? '*' : checked.join(',');
+    }
+
+    function updateFromGUI() {
+      const m = getFieldValue('minute');
+      const h = getFieldValue('hour');
+      const dom = getFieldValue('dom');
+      const mon = getFieldValue('month');
+      const dow = getDOW();
+      const expr = m + ' ' + h + ' ' + dom + ' ' + mon + ' ' + dow;
+      document.getElementById('cron-expr').value = expr;
+      computeNextRuns(expr);
+    }
+
+    function updateFromExpr() {
+      const expr = document.getElementById('cron-expr').value.trim();
+      computeNextRuns(expr);
+    }
+
+    function setPreset(expr) {
+      document.getElementById('cron-expr').value = expr;
+      computeNextRuns(expr);
+    }
+
+    function parsePart(part, min, max) {
+      const values = new Set();
+      const segments = part.split(',');
+      for (const seg of segments) {
+        if (seg === '*') {
+          for (let i = min; i <= max; i++) values.add(i);
+        } else if (seg.includes('/')) {
+          const [base, step] = seg.split('/');
+          const stepVal = parseInt(step);
+          const start = base === '*' ? min : parseInt(base);
+          if (isNaN(start) || isNaN(stepVal)) return null;
+          for (let i = start; i <= max; i += stepVal) values.add(i);
+        } else if (seg.includes('-')) {
+          const [from, to] = seg.split('-').map(Number);
+          if (isNaN(from) || isNaN(to)) return null;
+          for (let i = from; i <= to; i++) values.add(i);
+        } else {
+          const v = parseInt(seg);
+          if (isNaN(v)) return null;
+          values.add(v);
+        }
+      }
+      return [...values].filter(v => v >= min && v <= max).sort((a, b) => a - b);
+    }
+
+    function computeNextRuns(expr) {
+      const errEl = document.getElementById('error-msg');
+      const listEl = document.getElementById('next-runs');
+      const descEl = document.getElementById('description');
+      errEl.classList.add('hidden');
+      listEl.textContent = '';
+
+      const parts = expr.trim().split(/\s+/);
+      if (parts.length !== 5) {
+        errEl.textContent = 'Cron式は5フィールド（分 時 日 月 曜日）で入力してください';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const minutes = parsePart(parts[0], 0, 59);
+      const hours = parsePart(parts[1], 0, 23);
+      const doms = parsePart(parts[2], 1, 31);
+      const months = parsePart(parts[3], 1, 12);
+      const dows = parsePart(parts[4], 0, 6);
+
+      if (!minutes || !hours || !doms || !months || !dows) {
+        errEl.textContent = '無効なCron式です。範囲と書式を確認してください。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      descEl.textContent = describeExpr(parts);
+
+      const now = new Date();
+      const results = [];
+      let cur = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() + 1, 0);
+
+      let attempts = 0;
+      while (results.length < 5 && attempts < 527040) {
+        attempts++;
+        const mo = cur.getMonth() + 1;
+        const dom = cur.getDate();
+        const dow = cur.getDay();
+        const h = cur.getHours();
+        const m = cur.getMinutes();
+
+        if (months.includes(mo) && doms.includes(dom) && dows.includes(dow) && hours.includes(h) && minutes.includes(m)) {
+          results.push(new Date(cur));
+          cur.setMinutes(cur.getMinutes() + 1);
+        } else {
+          if (!months.includes(mo)) {
+            cur.setMonth(cur.getMonth() + 1, 1);
+            cur.setHours(0, 0, 0, 0);
+          } else if (!doms.includes(dom) || !dows.includes(dow)) {
+            cur.setDate(cur.getDate() + 1);
+            cur.setHours(0, 0, 0, 0);
+          } else if (!hours.includes(h)) {
+            cur.setHours(cur.getHours() + 1, 0, 0, 0);
+          } else {
+            cur.setMinutes(cur.getMinutes() + 1);
+          }
+        }
+      }
+
+      if (results.length === 0) {
+        errEl.textContent = '1年以内の実行スケジュールが見つかりません。';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      results.forEach((d, i) => {
+        const item = document.createElement('div');
+        item.setAttribute('role', 'listitem');
+        item.className = 'flex items-center gap-3 p-3 bg-gray-50 rounded';
+        const badge = document.createElement('span');
+        badge.className = 'text-xs font-bold text-white bg-blue-500 rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0';
+        badge.textContent = String(i + 1);
+        const text = document.createElement('span');
+        text.className = 'text-sm font-mono';
+        const pad = n => String(n).padStart(2, '0');
+        text.textContent = d.getFullYear() + '/' + pad(d.getMonth()+1) + '/' + pad(d.getDate()) +
+          ' (' + days[d.getDay()] + ') ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+        item.appendChild(badge);
+        item.appendChild(text);
+        listEl.appendChild(item);
+      });
+
+      saveLast(expr);
+    }
+
+    function describeExpr(parts) {
+      const descs = [];
+      if (parts[0] === '*') descs.push('毎分');
+      else if (parts[0].startsWith('*/')) descs.push(parts[0].slice(2) + '分毎');
+      else descs.push(parts[0] + '分');
+
+      if (parts[1] === '*') descs.push('毎時');
+      else if (parts[1].startsWith('*/')) descs.push(parts[1].slice(2) + '時間毎');
+      else descs.push(parts[1] + '時');
+
+      return descs.join(' · ') + ' に実行';
+    }
+
+    function copyCron() {
+      const val = document.getElementById('cron-expr').value;
+      navigator.clipboard.writeText(val).then(() => {
+        const btn = document.querySelector('button[aria-label="Cron式をコピー"]');
+        btn.textContent = '✓コピー済';
+        setTimeout(() => { btn.textContent = 'コピー'; }, 1500);
+      });
+    }
+
+    function saveLast(expr) {
+      try { localStorage.setItem('cronExpr', expr); } catch(e) {}
+    }
+
+    // Init
+    const saved = (() => { try { return localStorage.getItem('cronExpr'); } catch(e) { return null; } })();
+    const initExpr = saved || '* * * * *';
+    document.getElementById('cron-expr').value = initExpr;
+    computeNextRuns(initExpr);
+  </script>
+</body>
+</html>
